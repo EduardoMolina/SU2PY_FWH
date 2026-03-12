@@ -1,0 +1,5 @@
+numpy>=1.21
+scipy>=1.7
+matplotlib>=3.4
+numba>=0.54
+vtk>=9.0
