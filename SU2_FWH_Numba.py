@@ -25,7 +25,7 @@ def compute_scalar_product(array1, array2, axes):
 
 def read_binary_fwh(filename):
 
-	print "\nReading file: %s"%filename
+	print("\nReading file: %s"%filename)
 
 	start_time = time.time()
 
@@ -34,12 +34,12 @@ def read_binary_fwh(filename):
 	data = infile.read()
 	infile.close()
 	
-	print "Size of the file: %d in bytes"%len(data)
+	print("Size of the file: %d in bytes"%len(data))
 
     # The first is a magic number that we can use to check for binary files (it is the hex
     # representation for "SU2").
 	if (struct.unpack('i',data[:4])[0] != 535532):
-		print "Magic number 535532 not found in the solution file %s" %filename
+		print("Magic number 535532 not found in the solution file %s" %filename)
 		sys.exit()
 
 	# The second two values are number of variables and number of points (DoFs). 
@@ -49,7 +49,7 @@ def read_binary_fwh(filename):
 	# Read data in one shoot
 	start = 12
 	end = start+ntime*ndof*4
-	print ntime, ndof, len(data[start:end])
+	print(ntime, ndof, len(data[start:end]))
 	array = np.asfarray(struct.unpack('%df'%(ntime*ndof),data[start:end]), dtype = np.float32)
 	array = array.reshape(ntime,ndof)
 
@@ -57,7 +57,7 @@ def read_binary_fwh(filename):
 	data_file = {'data':array}
 
 	time_interval = time.time() - start_time
-	print "Elapsed time: %f seconds\n"%time_interval
+	print("Elapsed time: %f seconds\n"%time_interval)
 
 	return data_file
 
@@ -98,7 +98,7 @@ def CSVToArray(csv_dir):
 	cont = -1
 
 	for infile in infiles:
-		print "Reading: ", infile
+		print("Reading: ", infile)
 		cont += 1
 		temp = np.loadtxt(infile, skiprows=1, delimiter=",")
 		if (cont == 0):
@@ -110,8 +110,8 @@ def CSVToArray(csv_dir):
 		else:
 			array[cont,:] = temp[:,4]
 
-	print array.shape[0]
-	print array.shape[1]
+	print(array.shape[0])
+	print(array.shape[1])
 	data_file = {'data':array}
 	return data_file
 
@@ -388,7 +388,7 @@ def SU2_SetSpline(x, y,n, yp1, ypn, y2):
 
 	y2[n-1]=(un-qn*u[n-2])/(qn*y2[n-2]+1.0)
 
-	k_inv = range(1,n-1)[::-1]
+	k_inv = list(range(1,n-1))[::-1]
 	for k in k_inv:
 		y2[k-1]=y2[k-1]*y2[k]+u[k-1]
 
@@ -462,7 +462,7 @@ def main():
 	formulation = options.formulation
 
 
-	print "\nFfowcs-Williams & Hawkings Analogy Solver\n"
+	print("\nFfowcs-Williams & Hawkings Analogy Solver\n")
 
 	# Assert inputs here!
   	
@@ -480,7 +480,7 @@ def main():
 	U0_i = np.array([FreeStreamVelocity,0.0,0.0])
 	M_i = np.array([-U0_i[0]/a_inf,-U0_i[1]/a_inf,-U0_i[2]/a_inf])
 
-	dt = float(config['UNST_TIMESTEP']) * float(options.SamplingFreq)
+	dt = float(config["TIME_STEP"]) * float(options.SamplingFreq)
 	SamplingFreq = 1.0
 	M_PI = np.pi
 
@@ -502,7 +502,7 @@ def main():
 	# indx = np.nonzero((l_discard > coord[:,2]) | ((l_sim - l_discard) < coord[:,2] ))[0]
 	#pdb.set_trace()
 	coord = coord[indx]
-	print coord[:,2].min(), coord[:,2].max()
+	print(coord[:,2].min(), coord[:,2].max())
 
 	normals      = np.zeros((len(coord),4))
 	normals[:,0] = griddata(coord_aux[:,0:3], coord_aux[:,3], coord, method='nearest')
@@ -520,7 +520,7 @@ def main():
 	# Now following Beckett implementation:
 	# Allocating some variables
 	# Note that the input pressure data is already float32
-	surface_geo        = np.zeros((nPanel,2*options.nDim+1+4*nObserver), dtype = np.float32)
+	surface_geo        = np.zeros((nPanel,2*options.nDim+3+4*nObserver), dtype = np.float32)
 	pp_ret             = np.zeros((nObserver,nPanel,nSample)           , dtype = np.float32)
 	pp_interp          = np.zeros((nObserver,nPanel,nSample)           , dtype = np.float32)
 	t_Obs              = np.zeros((nObserver,nPanel,nSample)           , dtype = np.float32)
@@ -531,26 +531,26 @@ def main():
 	
 	fwh_start = timeit.default_timer()
 
-	print 'Creating surface metrics and radiation vector.\n'
+	print('Creating surface metrics and radiation vector.\n')
 	nDim = options.nDim
 	surface_geo = Compute_RadiationVec(analogy, formulation, surface_geo, nDim, coord, normals, Observer_Locations, nPanel, nObserver, FreeStreamMach)
 
-	print "Observer, Radiation vector (min), Radiation vector (max)"
+	print("Observer, Radiation vector (min), Radiation vector (max)")
 	for iObserver in range(nObserver):
-		print iObserver, surface_geo[:,10+iObserver*4].min(), surface_geo[:,10+iObserver*4].max()
+		print(iObserver, surface_geo[:,10+iObserver*4].min(), surface_geo[:,10+iObserver*4].max())
 
 	if analogy == '1A':
-		print 'Extracting noise sources.\n'
+		print('Extracting noise sources.\n')
 		Lr = np.zeros((nObserver,nPanel,nSample))
 		Lr = Extract_NoiseSources(Lr, data_file['data'], nSample, nPanel, nObserver, FreeStreamPressure, surface_geo)
 
 		# Fluctuation on zero mean.
-		print "Fluctuation on zero mean.\n"
+		print("Fluctuation on zero mean.\n")
 		Lr_mean = np.mean(Lr, axis = 2) # axis = 2 is the sample axis
 		Lr = Extract_Mean(Lr, Lr_mean, nSample, nPanel, nObserver)
 
 		# From Compute_TimeDomainPanelSignal
-		print "Computing retarted time.\n"
+		print("Computing retarted time.\n")
 		pp_ret = Compute_RetardedTime(pp_ret, Lr, surface_geo, nSample, nPanel, nObserver, FreeStreamDensity, dt, SamplingFreq, a_inf)
 
 		# Delete - In python it is not neccessary however this program will eat all your available memory.
@@ -558,18 +558,18 @@ def main():
 		del Lr
 
 	elif analogy == '1A_WT':
-		print "Computing retarted time for WT formulation.\n"
+		print("Computing retarted time for WT formulation.\n")
 		pp_ret = Compute_RetardedTime_WT(pp_ret, data_file['data'], surface_geo, nSample, nPanel, nObserver, FreeStreamPressure, FreeStreamDensity, FreeStreamMach, M_i, a_inf, dt, SamplingFreq)
 	
 
 	# From Compute_ObserverTime
 	#pdb.set_trace()
-	print "Computing Oberserver time.\n"
-	start_iter = int(config['UNST_RESTART_ITER'])
+	print("Computing Oberserver time.\n")
+	start_iter = int(config["RESTART_ITER"])
 	t_interp, t_Obs = Compute_ObserverTime( t_interp, t_Obs, surface_geo, nSample, nPanel, nObserver, dt, SamplingFreq, start_iter, a_inf)
 	#pdb.set_trace()
 	# From Interpolate_PressureSignal - Check with Beckett the order of the interpolator.
-	print "Interpolating the pressure signal.\n"
+	print("Interpolating the pressure signal.\n")
 	pp_interp = Interp_PressureSignal(pp_interp, t_interp, pp_ret, t_Obs, nSample, nPanel, nObserver)
 	# pp_interp = Interp_PressureSignal_Fast(pp_interp, t_interp, pp_ret, t_Obs, nSample, nPanel, nObserver)
 	# pp_interp = pp_ret
@@ -579,13 +579,13 @@ def main():
 	del pp_ret
 
 	# From Integrated_Sources
-	print "Integrating sources.\n"
+	print("Integrating sources.\n")
 	pp_TimeDomain = Integrate_Sources(pp_TimeDomain, pp_interp, nSample, nPanel, nObserver)
 
 	# Delete
 	del pp_interp
 
-	print "Writing the results.\n"
+	print("Writing the results.\n")
 	header = "#"
 	for iObserver in range(nObserver):
 		header += " Oberserver %d"%iObserver
@@ -603,7 +603,7 @@ def main():
 	fwh_end = timeit.default_timer()
 	fwh_time = fwh_end - fwh_start
 	
-	print "Total time: %.3f min."%(fwh_time/60)
+	print("Total time: %.3f min."%(fwh_time/60))
 
 	return None
 
