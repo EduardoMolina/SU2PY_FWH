@@ -1,19 +1,21 @@
-import os, sys
-from optparse import OptionParser
-sys.path.append(os.environ['SU2_RUN'])
+import os
+import sys
+import struct
+import glob
+import time
+import argparse
 import SU2
 import numpy as np
-import pandas as pd
-import glob
-import pdb
-import struct
-import sys
-import time
 from scipy.interpolate import griddata
 from scipy.interpolate import interp1d
 import matplotlib.pyplot as plt
 import timeit
 from numba import jit
+
+# Add SU2_RUN to path if set
+_su2_run = os.environ.get("SU2_RUN")
+if _su2_run:
+    sys.path.append(_su2_run)
 #from memory_profiler import profile
 
 @jit(nopython=True)
@@ -442,20 +444,15 @@ def Interp_PressureSignal_Fast(pp_interp, t_interp, pp_ret, t_Obs, nSample, nPan
 #@profile
 def main():
 	# Command line options
-	parser=OptionParser()
-	parser.add_option("--configFile", dest="config_file", help="Read config from FILE", metavar="FILE")
-	parser.add_option("--fwhFile", dest="fwh_file", help="Read FHW data FILE", metavar="FILE")
-	parser.add_option("--csvFile", dest="csv_file", help="Read surface_csv FILE", metavar="FILE")
-	parser.add_option("--nDim", dest="nDim", default=3, help="Define the number of DIMENSIONS",
-					metavar="DIMENSIONS")
-	parser.add_option("--samplingFreq", dest="SamplingFreq", default=1, help="Define the sampling FREQUENCY",
-					metavar="FREQUENCY")
-
-	parser.add_option("--analogy", type="string", dest="analogy", default="1A" )
-	parser.add_option("--type", type="string", dest="formulation", default= "solid")
-
-
-	(options, args) = parser.parse_args()
+	parser = argparse.ArgumentParser(description="SU2 FWH acoustic analogy solver.")
+        parser.add_argument("--configFile", dest="config_file", required=True, help="SU2 config file")
+        parser.add_argument("--fwhFile", dest="fwh_file", required=True, help="FWH binary data file")
+        parser.add_argument("--csvFile", dest="csv_file", required=True, help="Surface CSV file")
+        parser.add_argument("--nDim", dest="nDim", type=int, default=3, help="Number of dimensions (default: 3)")
+        parser.add_argument("--samplingFreq", dest="SamplingFreq", type=int, default=1, help="Sampling frequency (default: 1)")
+        parser.add_argument("--analogy", dest="analogy", default="1A", choices=["1A", "1A_WT"], help="FWH formulation (default: 1A)")
+        parser.add_argument("--type", dest="formulation", default="solid", choices=["solid", "permeable"], help="Surface type (default: solid)")
+        options = parser.parse_args()
 	options.nDim  = int( options.nDim )
 
 	analogy = options.analogy
